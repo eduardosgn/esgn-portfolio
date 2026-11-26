@@ -5,6 +5,7 @@ import siteMinddhi from '../assets/images/sites/minddhi.jpg';
 import siteSupremeMind from '../assets/images/sites/suprememind.jpg';
 import siteOpthyze from '../assets/images/sites/opthyze.jpg';
 
+import coverAthenasTos from '../assets/images/covers/athenas-tos.jpg';
 import coverOpthyze from '../assets/images/covers/opthyze.jpg';
 import coverMinddhi from '../assets/images/covers/minddhi.jpg';
 import coverVia from '../assets/images/covers/via.jpg';
@@ -215,12 +216,21 @@ const pt: Content = {
     ],
     featured: [
       {
+        title: 'TOS+',
+        description: 'Athenas · Design System & Web Client Redesign',
+        href: 'https://www.behance.net/gallery/259023173/TOS-Design-System-Web-Client-Redesign',
+        image: coverAthenasTos,
+        alt: 'Web client redesenhado do TOS+, sistema de terminais da Athenas, em um notebook com menus, modal e toast em destaque',
+      },
+      {
         title: 'Opthyze',
         description: 'Website Redesign',
         href: 'https://www.behance.net/gallery/245967451/Opthyze-Website-Redesign',
         image: coverOpthyze,
         alt: 'Site da Opthyze redesenhado, em notebook e celular',
       },
+    ],
+    grid: [
       {
         title: 'Minddhi',
         description: 'Website Redesign',
@@ -228,8 +238,6 @@ const pt: Content = {
         image: coverMinddhi,
         alt: 'Home do site da Minddhi redesenhado, em um MacBook',
       },
-    ],
-    grid: [
       {
         title: 'Reel.',
         description: 'Framer Website Template',
@@ -497,16 +505,17 @@ const en: Content = {
       { name: 'Opthyze', url: 'https://opthyze.com/', domain: 'opthyze.com', description: 'Digital marketing · Website', image: siteOpthyze },
     ],
     featured: [
-      { ...pt.works.featured[0], alt: 'Redesigned Opthyze website on a laptop and a phone' },
-      { ...pt.works.featured[1], alt: 'Home page of the redesigned Minddhi website on a MacBook' },
+      { ...pt.works.featured[0], alt: 'Redesigned web client of TOS+, the Athenas terminal operating system, on a laptop with menus, a modal and a toast highlighted' },
+      { ...pt.works.featured[1], alt: 'Redesigned Opthyze website on a laptop and a phone' },
     ],
     grid: [
-      { ...pt.works.grid[0], alt: 'Cover of the Reel Framer template, with the REEL. title next to a video frame of a cyclist' },
-      { ...pt.works.grid[1], alt: 'VIA Webapp on a laptop and a phone over sand dunes at sunset' },
-      { ...pt.works.grid[2], alt: 'edunext Student Dashboard on a laptop and a phone' },
-      { ...pt.works.grid[3], alt: 'edunext checkout screens on phones' },
-      { ...pt.works.grid[4], alt: 'Financial dashboard of the edunext webapp on a laptop' },
-      { ...pt.works.grid[5], alt: 'Inno Labs website in a laptop and phone mockup' },
+      { ...pt.works.grid[0], alt: 'Home page of the redesigned Minddhi website on a MacBook' },
+      { ...pt.works.grid[1], alt: 'Cover of the Reel Framer template, with the REEL. title next to a video frame of a cyclist' },
+      { ...pt.works.grid[2], alt: 'VIA Webapp on a laptop and a phone over sand dunes at sunset' },
+      { ...pt.works.grid[3], alt: 'edunext Student Dashboard on a laptop and a phone' },
+      { ...pt.works.grid[4], alt: 'edunext checkout screens on phones' },
+      { ...pt.works.grid[5], alt: 'Financial dashboard of the edunext webapp on a laptop' },
+      { ...pt.works.grid[6], alt: 'Inno Labs website in a laptop and phone mockup' },
     ],
     archive: [
       { ...pt.works.archive[0] },

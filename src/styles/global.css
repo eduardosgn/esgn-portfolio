@@ -505,6 +505,9 @@
   .works-grid > * { grid-column: span 2; }
   .works-grid > :nth-child(3n+1):nth-last-child(2),
   .works-grid > :nth-child(3n+1):nth-last-child(2) + * { grid-column: span 3; }
+  /* sobra 1 card: as duas últimas linhas viram 2 + 2 */
+  .works-grid > :nth-child(3n+1):nth-last-child(4),
+  .works-grid > :nth-child(3n+1):nth-last-child(4) ~ * { grid-column: span 3; }
 }
 
 @media (max-width: 960px) {
