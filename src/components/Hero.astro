@@ -2,7 +2,7 @@
 import GooSlash from './GooSlash.astro';
 import CodeCard from './CodeCard.astro';
 import Icon from './Icon.astro';
-import { contact, getContent } from '../data/content';
+import { contact, getContent, getLang } from '../data/content';
 
 const t = getContent(Astro.currentLocale);
 // A seção ocupa a largura toda (o goo segue o mouse até as bordas); o conteúdo fica no .wrap
@@ -28,7 +28,7 @@ const t = getContent(Astro.currentLocale);
             <span class="roll"><span>{t.hero.ctaWorks}</span><span aria-hidden="true">{t.hero.ctaWorks}</span></span>
             <Icon name="arrow-down" class="i-dn" />
           </a>
-          <a class="btn" href={contact.cv} target="_blank" rel="noopener">
+          <a class="btn" href={contact.cv[getLang(Astro.currentLocale)]} download>
             <span class="roll"><span>{t.hero.ctaCv}</span><span aria-hidden="true">{t.hero.ctaCv}</span></span>
             <Icon name="download" class="i-dn" />
           </a>

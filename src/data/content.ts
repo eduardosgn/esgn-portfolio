@@ -34,7 +34,11 @@ export const contact = {
   linkedinLabel: 'linkedin.com/in/edusgn',
   behance: 'https://www.behance.net/eduardosgndfc0',
   behanceLabel: 'behance.net/eduardosgndfc0',
-  cv: '/cv-eduardo-nascimento.pdf',
+  // Currículo em PDF, um por idioma (arquivos em public/)
+  cv: {
+    'pt-br': '/Curriculo_Eduardo_Nascimento_Design_ptbr.pdf',
+    en: '/CV_Eduardo_Nascimento_Design_en.pdf',
+  } as Record<Lang, string>,
   location: 'Barra Velha, SC',
 };
 
@@ -95,7 +99,7 @@ export interface Content {
     codeCard: string;
     toTop: string;
   };
-  nav: { links: { href: string; label: string; menuLabel: string; n: string }[]; cta: string };
+  nav: { links: { href: string; label: string; menuLabel: string }[]; cta: string };
   status: string;
   hero: { tags: string[]; lead: string; leadEm: string; ctaWorks: string; ctaCv: string; codeXp: string };
   marquee: { label: string; outline?: boolean }[];
@@ -116,7 +120,6 @@ export interface Content {
   };
   about: {
     title: string;
-    aside: string;
     photoAlt: string;
     statement: string;
     statementEm: string;
@@ -124,16 +127,17 @@ export interface Content {
     facts: { label: string; value: string }[];
     services: { title: string; text: string }[];
   };
-  stack: { title: string; aside: string; groups: StackGroup[] };
+  stack: { title: string; groups: StackGroup[] };
   experience: {
     title: string;
-    aside: string;
     items: Experience[];
     eduTitle: string;
     education: { years: string; course: string; school: string }[];
+    coursesTitle: string;
+    courses: { course: string; school: string }[];
   };
   contact: {
-    idx: string;
+    label: string;
     title: string;
     titleEm: string;
     titleEmPrefix: string;
@@ -171,11 +175,11 @@ const pt: Content = {
   },
   nav: {
     links: [
-      { href: '#trabalhos', label: 'trabalhos', menuLabel: 'Trabalhos', n: '01' },
-      { href: '#sobre', label: 'sobre', menuLabel: 'Sobre', n: '02' },
-      { href: '#stack', label: 'stack', menuLabel: 'Stack', n: '03' },
-      { href: '#experiencia', label: 'experiência', menuLabel: 'Experiência', n: '04' },
-      { href: '#contato', label: 'contato', menuLabel: 'Contato', n: '05' },
+      { href: '#trabalhos', label: 'trabalhos', menuLabel: 'Trabalhos' },
+      { href: '#sobre', label: 'sobre', menuLabel: 'Sobre' },
+      { href: '#stack', label: 'stack', menuLabel: 'Stack' },
+      { href: '#experiencia', label: 'experiência', menuLabel: 'Experiência' },
+      { href: '#contato', label: 'contato', menuLabel: 'Contato' },
     ],
     cta: 'Vamos conversar',
   },
@@ -290,7 +294,6 @@ const pt: Content = {
   },
   about: {
     title: 'Sobre',
-    aside: 'Product Designer que fala a língua do front-end.',
     photoAlt: 'Foto de Eduardo Nascimento sorrindo',
     statement: 'Desenho interfaces pensando em quem usa,',
     statementEm: 'e em quem vai codar.',
@@ -312,7 +315,6 @@ const pt: Content = {
   },
   stack: {
     title: 'Stack',
-    aside: 'Design que já nasce pensando no código. O que uso no dia a dia e o que estou aprofundando.',
     groups: [
       {
         label: 'design',
@@ -366,7 +368,6 @@ const pt: Content = {
   },
   experience: {
     title: 'Experiência',
-    aside: 'Do design gráfico ao Product Design, sempre perto de quem constrói.',
     items: [
       {
         period: 'Dez 2023 - Atual',
@@ -421,9 +422,19 @@ const pt: Content = {
       { years: '2016 - 2018', course: 'Design Gráfico', school: 'UNICURITIBA' },
       { years: '2014 - 2016', course: 'Mecatrônica e Automação', school: 'SENAI Paraná' },
     ],
+    coursesTitle: 'Cursos complementares',
+    courses: [
+      { course: 'Figma UI UX Design Essentials', school: 'Udemy (Daniel Walter Scott)' },
+      { course: 'Motion Design with Figma: Animations, Motion Graphics, UX/UI', school: 'Udemy (ZTM)' },
+      { course: 'The Complete JavaScript Course: From Zero to Expert', school: 'Udemy (Jonas Schmedtmann)' },
+      { course: 'Build Web Apps with Vue JS 3 & Firebase', school: 'Udemy (The Net Ninja)' },
+      { course: 'Curso de Angular 2 (v17+) TypeScript do Básico ao Avançado', school: 'Udemy (Dener Troquatte)' },
+      { course: 'Next.js & React: The Complete Guide', school: 'Udemy (Maximilian Schwarzmüller)' },
+      { course: 'The Creative HTML5 & CSS3 Course', school: 'Udemy (Dev Ed)' },
+    ],
   },
   contact: {
-    idx: '(05) Contato',
+    label: 'Contato',
     title: 'Tem um projeto',
     titleEmPrefix: 'em ',
     titleEm: 'mente?',
@@ -461,11 +472,11 @@ const en: Content = {
   },
   nav: {
     links: [
-      { href: '#trabalhos', label: 'work', menuLabel: 'Work', n: '01' },
-      { href: '#sobre', label: 'about', menuLabel: 'About', n: '02' },
-      { href: '#stack', label: 'stack', menuLabel: 'Stack', n: '03' },
-      { href: '#experiencia', label: 'experience', menuLabel: 'Experience', n: '04' },
-      { href: '#contato', label: 'contact', menuLabel: 'Contact', n: '05' },
+      { href: '#trabalhos', label: 'work', menuLabel: 'Work' },
+      { href: '#sobre', label: 'about', menuLabel: 'About' },
+      { href: '#stack', label: 'stack', menuLabel: 'Stack' },
+      { href: '#experiencia', label: 'experience', menuLabel: 'Experience' },
+      { href: '#contato', label: 'contact', menuLabel: 'Contact' },
     ],
     cta: "Let's talk",
   },
@@ -526,7 +537,6 @@ const en: Content = {
   },
   about: {
     title: 'About',
-    aside: 'A Product Designer who speaks front-end.',
     photoAlt: 'Photo of Eduardo Nascimento smiling',
     statement: 'I design interfaces for the people who use them,',
     statementEm: 'and for the people who code them.',
@@ -548,7 +558,6 @@ const en: Content = {
   },
   stack: {
     title: 'Stack',
-    aside: "Design built with code in mind. What I use every day and what I'm going deeper into.",
     groups: [
       { ...pt.stack.groups[0] },
       { ...pt.stack.groups[1], label: 'process' },
@@ -589,7 +598,6 @@ const en: Content = {
   },
   experience: {
     title: 'Experience',
-    aside: 'From graphic design to Product Design, always close to the people who build.',
     items: [
       {
         period: 'Dec 2023 - Present',
@@ -644,9 +652,19 @@ const en: Content = {
       { years: '2016 - 2018', course: 'Graphic Design', school: 'UNICURITIBA' },
       { years: '2014 - 2016', course: 'Mechatronics and Automation', school: 'SENAI Paraná' },
     ],
+    coursesTitle: 'Additional courses',
+    courses: [
+      { course: 'Figma UI UX Design Essentials', school: 'Udemy (Daniel Walter Scott)' },
+      { course: 'Motion Design with Figma: Animations, Motion Graphics, UX/UI', school: 'Udemy (ZTM)' },
+      { course: 'The Complete JavaScript Course: From Zero to Expert', school: 'Udemy (Jonas Schmedtmann)' },
+      { course: 'Build Web Apps with Vue JS 3 & Firebase', school: 'Udemy (The Net Ninja)' },
+      { course: 'Angular 2 (v17+) and TypeScript from Beginner to Advanced', school: 'Udemy (Dener Troquatte)' },
+      { course: 'Next.js & React: The Complete Guide', school: 'Udemy (Maximilian Schwarzmüller)' },
+      { course: 'The Creative HTML5 & CSS3 Course', school: 'Udemy (Dev Ed)' },
+    ],
   },
   contact: {
-    idx: '(05) Contact',
+    label: 'Contact',
     title: 'Got a project',
     titleEmPrefix: 'in ',
     titleEm: 'mind?',

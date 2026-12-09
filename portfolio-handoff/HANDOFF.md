@@ -229,7 +229,7 @@ Efeito inspirado no mkvision.studio. Lógica completa em `_initGoo`, `_measureGo
 - E-mail: `eduardosgn19@gmail.com`. LinkedIn: `https://www.linkedin.com/in/edusgn/`. Behance: `https://www.behance.net/eduardosgndfc0`.
 - Sites no ar: `https://athen.as/`, `https://minddhi.ai/`, `https://suprememind.one/`, `https://opthyze.com/`.
 - Links dos projetos do Behance estão nos `href` da referência.
-- O botão "Baixar CV" aponta para `/cv-eduardo-nascimento.pdf` (copiar de `assets/` para `public/`).
+- O botão "Baixar CV" aponta para `/Curriculo_Eduardo_Nascimento_Design_ptbr.pdf` (pt-BR) e `/CV_Eduardo_Nascimento_Design_en.pdf` (EN), conforme o idioma da página (copiar de `assets/` para `public/`).
 
 ---
 

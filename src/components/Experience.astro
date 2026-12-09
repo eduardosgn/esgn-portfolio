@@ -8,9 +8,7 @@ const t = getContent(Astro.currentLocale);
 <section class="sec sec-line" id="experiencia" aria-labelledby="t-xp">
   <div class="wrap">
     <div class="sec-head rv">
-      <span class="sec-idx">(04)</span>
       <h2 class="title sec-title" id="t-xp">{t.experience.title}</h2>
-      <p class="sec-aside">{t.experience.aside}</p>
     </div>
     <div class="xp">
       {t.experience.items.map((x, i) => <ExperienceItem {...x} open={i === 0} />)}
@@ -25,6 +23,17 @@ const t = getContent(Astro.currentLocale);
               <span class="edu-years">{e.years}</span>
               <span class="title edu-course">{e.course}</span>
               <span class="edu-school">{e.school}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <h3 class="edu-h courses-h">{t.experience.coursesTitle}</h3>
+      <ul class="courses rv">
+        {
+          t.experience.courses.map((c) => (
+            <li class="course">
+              <span class="course-name">{c.course}</span>
+              <span class="course-school">{c.school}</span>
             </li>
           ))
         }

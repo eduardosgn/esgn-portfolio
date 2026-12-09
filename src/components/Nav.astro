@@ -20,7 +20,6 @@ const t = getContent(Astro.currentLocale);
                   <span>{l.label}</span>
                   <span aria-hidden="true">{l.label}</span>
                 </span>
-                <sup>{l.n}</sup>
               </a>
             </li>
           ))
@@ -66,7 +65,6 @@ const t = getContent(Astro.currentLocale);
         t.nav.links.map((l) => (
           <a class="mm-link" href={l.href}>
             {l.menuLabel}
-            <sup>{l.n}</sup>
           </a>
         ))
       }
