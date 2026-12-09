@@ -1,0 +1,447 @@
+---
+// Física das pills do hero: depois da animação de entrada elas caem pelo nome, batem nas
+// letras, nas bordas e entre si, e dá para pegar e arremessar. Sem JS (ou com
+// prefers-reduced-motion) ficam paradas no lugar de sempre.
+// As letras viram um campo de distância (SDF) rasterizado de cada caractere do h1, e cada
+// pill é uma cápsula (segmento + raio), o formato exato de um border-radius: 999px.
+---
+
+<script>
+  type Body = {
+    el: HTMLElement;
+    ox: number; oy: number; // centro no layout normal (sem transform), relativo ao hero
+    x: number; y: number; a: number;
+    vx: number; vy: number; w: number;
+    hl: number; r: number; im: number; ii: number;
+  };
+  type Contact = {
+    A: Body; B: Body | null;
+    nx: number; ny: number; px: number; py: number;
+    pen: number; bias: number; jn: number; jt: number;
+  };
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const name = hero?.querySelector<HTMLElement>('[data-hero-name]');
+  const els = hero ? [...hero.querySelectorAll<HTMLElement>('[data-tag]')] : [];
+
+  if (hero && name && els.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const S = 3; // px por célula do campo
+    const G = 2400; // gravidade em px/s²
+    const DT = 1 / 240;
+    const INF = 1e20;
+
+    let W = 0;
+    let H = 0;
+    let gw = 0;
+    let gh = 0;
+    let sdf = new Float32Array(0);
+    let ready = false;
+    let running = false;
+    let still = 0;
+    let last = 0;
+    let acc = 0;
+    let drag: { b: Body; lx: number; ly: number; tx: number; ty: number; id: number } | null = null;
+
+    const bodies: Body[] = els.map((el) => ({ el, ox: 0, oy: 0, x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, hl: 0, r: 0, im: 0, ii: 0 }));
+
+    // Transformada de distância euclidiana (Felzenszwalb) numa linha do grid
+    const n = 2048;
+    const g = new Float32Array(n);
+    const v = new Int32Array(n);
+    const z = new Float32Array(n + 1);
+    const line = (f: Float32Array, off: number, step: number, len: number) => {
+      for (let i = 0; i < len; i++) g[i] = f[off + i * step];
+      let k = 0;
+      v[0] = 0;
+      z[0] = -INF;
+      z[1] = INF;
+      const cut = (q: number, p: number) => (g[q] + q * q - (g[p] + p * p)) / (2 * q - 2 * p);
+      for (let q = 1; q < len; q++) {
+        let s = cut(q, v[k]);
+        // z[0] = -INF, então k nunca fica negativo
+        while (s <= z[k]) s = cut(q, v[--k]);
+        k++;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = INF;
+      }
+      k = 0;
+      for (let q = 0; q < len; q++) {
+        while (z[k + 1] < q) k++;
+        const p = v[k];
+        f[off + q * step] = (q - p) * (q - p) + g[p];
+      }
+    };
+    const edt = (f: Float32Array) => {
+      for (let x = 0; x < gw; x++) line(f, x, gw, gh);
+      for (let y = 0; y < gh; y++) line(f, y * gw, 1, gw);
+    };
+
+    // Desenha cada caractere do nome na posição real (Range) e gera o campo de distância com sinal
+    const build = () => {
+      const hr = hero.getBoundingClientRect();
+      W = hr.width;
+      H = name.getBoundingClientRect().bottom - hr.top;
+      gw = Math.min(n, Math.ceil(W / S));
+      gh = Math.min(n, Math.ceil(H / S));
+      const cv = document.createElement('canvas');
+      cv.width = gw;
+      cv.height = gh;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return false;
+      const cs = getComputedStyle(name);
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      ctx.scale(1 / S, 1 / S);
+      const asc = ctx.measureText('E').fontBoundingBoxAscent;
+      const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const s = t.textContent ?? '';
+        for (let i = 0; i < s.length; i++) {
+          if (!s[i].trim()) continue;
+          range.setStart(t, i);
+          range.setEnd(t, i + 1);
+          const r = range.getBoundingClientRect();
+          ctx.fillText(s[i], r.left - hr.left, r.top - hr.top + (asc || r.height * 0.8));
+        }
+      }
+      const px = ctx.getImageData(0, 0, gw, gh).data;
+      const out = new Float32Array(gw * gh);
+      const inn = new Float32Array(gw * gh);
+      for (let i = 0; i < out.length; i++) {
+        const solid = px[i * 4 + 3] > 127;
+        out[i] = solid ? 0 : INF;
+        inn[i] = solid ? INF : 0;
+      }
+      edt(out);
+      edt(inn);
+      sdf = new Float32Array(gw * gh);
+      for (let i = 0; i < sdf.length; i++) {
+        const o = Math.sqrt(out[i]);
+        sdf[i] = (o > 0 ? o - 0.5 : 0.5 - Math.sqrt(inn[i])) * S;
+      }
+      return true;
+    };
+
+    // Distância até a letra ou borda mais próxima (negativa dentro das letras)
+    const field = (x: number, y: number) => {
+      let d = Math.min(x, W - x, y, H - y);
+      const fx = x / S - 0.5;
+      const fy = y / S - 0.5;
+      if (fx >= 0 && fy >= 0 && fx < gw - 1 && fy < gh - 1) {
+        const ix = fx | 0;
+        const iy = fy | 0;
+        const tx = fx - ix;
+        const ty = fy - iy;
+        const i = iy * gw + ix;
+        const top = sdf[i] + (sdf[i + 1] - sdf[i]) * tx;
+        const bot = sdf[i + gw] + (sdf[i + gw + 1] - sdf[i + gw]) * tx;
+        d = Math.min(d, top + (bot - top) * ty);
+      }
+      return d;
+    };
+
+    // Centro de cada pill no layout normal: offset* ignora transform
+    const place = () => {
+      for (const b of bodies) {
+        const el = b.el;
+        let x = el.offsetWidth / 2;
+        let y = el.offsetHeight / 2;
+        for (let e: HTMLElement | null = el; e && e !== hero; e = e.offsetParent as HTMLElement | null) {
+          x += e.offsetLeft;
+          y += e.offsetTop;
+        }
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        const m = (w * h) / 1000;
+        Object.assign(b, {
+          ox: x, oy: y, x, y, a: 0, vx: 0, vy: 0,
+          w: (Math.random() - 0.5) * 1.2,
+          r: h / 2, hl: Math.max(1, (w - h) / 2),
+          im: 1 / m, ii: 12 / (m * (w * w + h * h)),
+        });
+      }
+    };
+
+    const cross = (ax: number, ay: number, bx: number, by: number) => ax * by - ay * bx;
+    const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+
+    const contacts: Contact[] = [];
+    const add = (A: Body, B: Body | null, nx: number, ny: number, px: number, py: number, pen: number) => {
+      // Velocidade relativa na direção da normal, para a restituição (quique)
+      const ax = px - A.x;
+      const ay = py - A.y;
+      let vn = (A.vx - A.w * ay) * nx + (A.vy + A.w * ax) * ny;
+      if (B) vn -= (B.vx - B.w * (py - B.y)) * nx + (B.vy + B.w * (px - B.x)) * ny;
+      contacts.push({ A, B, nx, ny, px, py, pen, bias: vn < -140 ? -0.32 * vn : 0, jn: 0, jt: 0 });
+    };
+
+    const impulse = (c: Contact, jx: number, jy: number) => {
+      const { A, B } = c;
+      A.vx += jx * A.im;
+      A.vy += jy * A.im;
+      A.w += cross(c.px - A.x, c.py - A.y, jx, jy) * A.ii;
+      if (B) {
+        B.vx -= jx * B.im;
+        B.vy -= jy * B.im;
+        B.w -= cross(c.px - B.x, c.py - B.y, jx, jy) * B.ii;
+      }
+    };
+
+    const relVel = (c: Contact) => {
+      const { A, B } = c;
+      let vx = A.vx - A.w * (c.py - A.y);
+      let vy = A.vy + A.w * (c.px - A.x);
+      if (B) {
+        vx -= B.vx - B.w * (c.py - B.y);
+        vy -= B.vy + B.w * (c.px - B.x);
+      }
+      return [vx, vy];
+    };
+
+    const mass = (c: Contact, nx: number, ny: number) => {
+      const { A, B } = c;
+      const ra = cross(c.px - A.x, c.py - A.y, nx, ny);
+      let k = A.im + ra * ra * A.ii;
+      if (B) {
+        const rb = cross(c.px - B.x, c.py - B.y, nx, ny);
+        k += B.im + rb * rb * B.ii;
+      }
+      return k;
+    };
+
+    const step = (dt: number) => {
+      for (const b of bodies) {
+        b.vy += G * dt;
+        b.vx *= 0.9995;
+        b.w *= 0.998;
+      }
+
+      // Mouse: mola presa no ponto onde a pill foi pega
+      if (drag) {
+        const b = drag.b;
+        const c = Math.cos(b.a);
+        const s = Math.sin(b.a);
+        const rx = drag.lx * c - drag.ly * s;
+        const ry = drag.lx * s + drag.ly * c;
+        const dvx = (drag.tx - b.x - rx) * 28 - (b.vx - b.w * ry);
+        const dvy = (drag.ty - b.y - ry) * 28 - (b.vy + b.w * rx);
+        const jx = (dvx / (b.im + ry * ry * b.ii)) * 0.3;
+        const jy = (dvy / (b.im + rx * rx * b.ii)) * 0.3;
+        b.vx += jx * b.im;
+        b.vy += jy * b.im;
+        b.w = (b.w + cross(rx, ry, jx, jy) * b.ii) * 0.97;
+      }
+
+      // Contatos: pill x letras/bordas (círculos ao longo do eixo) e pill x pill (segmento x segmento)
+      contacts.length = 0;
+      for (const b of bodies) {
+        const ux = Math.cos(b.a);
+        const uy = Math.sin(b.a);
+        const k = Math.max(2, Math.ceil((2 * b.hl) / (b.r * 0.7)) + 1);
+        for (let i = 0; i < k; i++) {
+          const t = -b.hl + (2 * b.hl * i) / (k - 1);
+          const x = b.x + ux * t;
+          const y = b.y + uy * t;
+          const d = field(x, y);
+          if (d >= b.r) continue;
+          let nx = field(x + 1, y) - field(x - 1, y);
+          let ny = field(x, y + 1) - field(x, y - 1);
+          const l = Math.hypot(nx, ny) || 1;
+          nx /= l;
+          ny /= l;
+          add(b, null, nx, ny, x - nx * d, y - ny * d, b.r - d);
+        }
+      }
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const A = bodies[i];
+          const B = bodies[j];
+          const ax = Math.cos(A.a) * A.hl;
+          const ay = Math.sin(A.a) * A.hl;
+          const bx = Math.cos(B.a) * B.hl;
+          const by = Math.sin(B.a) * B.hl;
+          // Pontos mais próximos entre os dois segmentos (Ericson)
+          const d1x = 2 * ax;
+          const d1y = 2 * ay;
+          const d2x = 2 * bx;
+          const d2y = 2 * by;
+          const rx = A.x - ax - (B.x - bx);
+          const ry = A.y - ay - (B.y - by);
+          const a = d1x * d1x + d1y * d1y;
+          const e = d2x * d2x + d2y * d2y;
+          const f = d2x * rx + d2y * ry;
+          const c = d1x * rx + d1y * ry;
+          const bb = d1x * d2x + d1y * d2y;
+          const den = a * e - bb * bb;
+          let s = den > 1e-6 ? clamp01((bb * f - c * e) / den) : 0;
+          let t = (bb * s + f) / e;
+          if (t < 0) {
+            t = 0;
+            s = clamp01(-c / a);
+          } else if (t > 1) {
+            t = 1;
+            s = clamp01((bb - c) / a);
+          }
+          const px = A.x - ax + d1x * s;
+          const py = A.y - ay + d1y * s;
+          const qx = B.x - bx + d2x * t;
+          const qy = B.y - by + d2y * t;
+          const dist = Math.hypot(px - qx, py - qy);
+          const pen = A.r + B.r - dist;
+          if (pen <= 0) continue;
+          const nx = dist > 1e-4 ? (px - qx) / dist : 0;
+          const ny = dist > 1e-4 ? (py - qy) / dist : -1;
+          add(A, B, nx, ny, (px + qx) / 2 + (nx * (B.r - A.r)) / 2, (py + qy) / 2 + (ny * (B.r - A.r)) / 2, pen);
+        }
+      }
+
+      // Impulsos sequenciais com acumulação (estável para pills em repouso)
+      for (let it = 0; it < 8; it++) {
+        for (const c of contacts) {
+          let [vx, vy] = relVel(c);
+          const vn = vx * c.nx + vy * c.ny;
+          let jn = (c.bias - vn) / mass(c, c.nx, c.ny);
+          const nacc = Math.max(c.jn + jn, 0);
+          jn = nacc - c.jn;
+          c.jn = nacc;
+          impulse(c, c.nx * jn, c.ny * jn);
+          [vx, vy] = relVel(c);
+          const tx = -c.ny;
+          const ty = c.nx;
+          const max = 0.45 * c.jn;
+          let jt = -(vx * tx + vy * ty) / mass(c, tx, ty);
+          const tacc = Math.max(-max, Math.min(max, c.jt + jt));
+          jt = tacc - c.jt;
+          c.jt = tacc;
+          impulse(c, tx * jt, ty * jt);
+        }
+      }
+
+      for (const b of bodies) {
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp > 3000) {
+          b.vx *= 3000 / sp;
+          b.vy *= 3000 / sp;
+        }
+        b.w = Math.max(-30, Math.min(30, b.w));
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.a += b.w * dt;
+      }
+
+      // Correção de posição: tira o que sobrou de sobreposição
+      for (const c of contacts) {
+        const corr = Math.max(c.pen - 0.4, 0) * 0.35;
+        if (!corr) continue;
+        const { A, B } = c;
+        const tot = A.im + (B ? B.im : 0);
+        A.x += (c.nx * corr * A.im) / tot;
+        A.y += (c.ny * corr * A.im) / tot;
+        if (B) {
+          B.x -= (c.nx * corr * B.im) / tot;
+          B.y -= (c.ny * corr * B.im) / tot;
+        }
+      }
+    };
+
+    const render = () => {
+      for (const b of bodies) {
+        b.el.style.transform = `translate(${(b.x - b.ox).toFixed(2)}px,${(b.y - b.oy).toFixed(2)}px) rotate(${b.a.toFixed(4)}rad)`;
+      }
+    };
+
+    const frame = (now: number) => {
+      if (!running) return;
+      acc += Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      while (acc >= DT) {
+        step(DT);
+        acc -= DT;
+      }
+      render();
+      // Tudo parado por ~1s: dorme até alguém mexer
+      const calm = !drag && bodies.every((b) => Math.hypot(b.vx, b.vy) < 6 && Math.abs(b.w) < 0.06);
+      still = calm ? still + 1 : 0;
+      if (still > 60) {
+        running = false;
+        return;
+      }
+      requestAnimationFrame(frame);
+    };
+
+    const wake = () => {
+      still = 0;
+      if (running || !ready) return;
+      running = true;
+      last = performance.now();
+      acc = 0;
+      requestAnimationFrame(frame);
+    };
+
+    const local = (e: PointerEvent) => {
+      const r = hero.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+
+    for (const b of bodies) {
+      const el = b.el;
+      el.addEventListener('pointerdown', (e) => {
+        if (!ready || drag || e.button > 0) return;
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        const [x, y] = local(e);
+        const c = Math.cos(-b.a);
+        const s = Math.sin(-b.a);
+        const dx = x - b.x;
+        const dy = y - b.y;
+        drag = { b, lx: dx * c - dy * s, ly: dx * s + dy * c, tx: x, ty: y, id: e.pointerId };
+        el.classList.add('is-grab');
+        wake();
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (drag?.b !== b || drag.id !== e.pointerId) return;
+        [drag.tx, drag.ty] = local(e);
+        wake();
+      });
+      const drop = (e: PointerEvent) => {
+        if (drag?.b !== b || drag.id !== e.pointerId) return;
+        drag = null;
+        el.classList.remove('is-grab');
+        wake();
+      };
+      el.addEventListener('pointerup', drop);
+      el.addEventListener('pointercancel', drop);
+    }
+
+    // Mudou a largura: refaz o campo e as pills caem de novo a partir do lugar original
+    let lastW = 0;
+    const reset = () => {
+      if (!build()) return;
+      lastW = W;
+      place();
+      drag = null;
+      render();
+      ready = true;
+      wake();
+    };
+    let pending = 0;
+    new ResizeObserver(() => {
+      if (!ready || Math.abs(hero.getBoundingClientRect().width - lastW) < 1) return;
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(reset);
+    }).observe(hero);
+
+    // Começa quando a fonte carregou e a animação de entrada do nome e das pills terminou
+    const intro = hero
+      .getAnimations({ subtree: true })
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+      .map((a) => a.finished.catch(() => {}));
+    Promise.all([document.fonts?.ready, ...intro])
+      .catch(() => {})
+      .then(() => {
+        hero.classList.add('tags-live');
+        setTimeout(reset, 120);
+      });
+  }
+</script>

@@ -121,7 +121,7 @@
         g.ty = y;
         const el = e.target as Element | null;
         if (el?.closest('.code-card')) g.tsc = 0;
-        else if (el?.closest('a, button')) g.tsc = 0.32;
+        else if (el?.closest('a, button, .tag')) g.tsc = 0.32;
         else g.tsc = 1;
         g.idle = false;
       });

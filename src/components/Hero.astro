@@ -1,5 +1,6 @@
 ---
 import GooSlash from './GooSlash.astro';
+import TagPhysics from './TagPhysics.astro';
 import CodeCard from './CodeCard.astro';
 import Icon from './Icon.astro';
 import { contact, getContent, getLang } from '../data/content';
@@ -10,10 +11,11 @@ const t = getContent(Astro.currentLocale);
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
   <GooSlash />
+  <TagPhysics />
   <div class="wrap">
     <div class="hero-meta">
       <ul class="hero-tags" aria-label={t.a11y.areas}>
-        {t.hero.tags.map((tag) => <li class="tag">{tag}</li>)}
+        {t.hero.tags.map((tag) => <li class="tag" data-tag>{tag}</li>)}
       </ul>
     </div>
     <h1 class="title hero-name" id="hero-title" data-hero-name>
